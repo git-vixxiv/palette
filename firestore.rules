@@ -111,6 +111,13 @@ service cloud.firestore {
         && isOwner(existing().userId);
     }
 
+    // Site-wide announcement shown on the home page. Anyone may read it,
+    // signed in or not. Only the backend (admin tools) can change it.
+    match /public/{docId} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
     // 4. Match Block for User Profiles & Billing Tiers
     //
     // IMPORTANT: tier / subscription fields are granted by the backend only.

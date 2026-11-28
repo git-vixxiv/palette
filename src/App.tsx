@@ -11,6 +11,7 @@ import { LegalPage } from "./components/LegalPage";
 import { AdminPage } from "./components/AdminPage";
 import { Footer } from "./components/Footer";
 import { legalDocFromPath } from "./legal";
+import { SiteBanner } from "./components/SiteBanner";
 import { Sparkles, Info, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -58,6 +59,9 @@ function MainWorkbenchContent() {
   return (
     <div className="min-h-screen flex flex-col antialiased select-none" style={{ backgroundColor: "#f4f4f4" }}>
       
+      {/* Announcement set by an admin; renders nothing when it is empty */}
+      {!isAdmin && !legalDoc && <SiteBanner />}
+
       {/* Brand Header */}
       <Header />
 

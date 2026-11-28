@@ -1646,6 +1646,14 @@ export const adminApi = onCall(
           return await adminRevokeComp(data, adminEmail);
         case "prepareProduction":
           return await adminPrepareProduction(adminEmail);
+        case "setBanner": {
+          // Empty text removes the banner. Stored as plain text; the page
+          // never renders it as HTML.
+          const text = String(data.text ?? "").replace(/\s+/g, " ").trim().slice(0, 240);
+          await db.collection("public").doc("banner").set({ text, updatedBy: adminEmail, updatedAt: FieldValue.serverTimestamp() });
+          logger.info("Banner updated", { by: adminEmail, length: text.length });
+          return { ok: true, text };
+        }
         case "brevoSync": {
           const setup = await ensureBrevoSetup(true);
           const snap = await db.collection("users").get();

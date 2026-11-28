@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../firebase";
+import { fetchBannerText } from "./SiteBanner";
 import { useApp } from "../context/AppContext";
-import { Crown, Gift, RefreshCw, Tag, Users, DollarSign, AlertTriangle } from "lucide-react";
+import { Crown, Gift, RefreshCw, Tag, Users, DollarSign, AlertTriangle, Megaphone } from "lucide-react";
 
 /* The owner's back office. Every number and action comes from the adminApi
    Cloud Function, which checks the caller is a verified admin sign-in; this
@@ -565,10 +566,85 @@ const PromosTab: React.FC<{ data: any; reload: () => void }> = ({ data, reload }
   );
 };
 
+/* ------------------------------- Banner ------------------------------- */
+const BannerTab: React.FC = () => {
+  const [text, setText] = useState("");
+  const [live, setLive] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
+  const MAX = 240;
+
+  useEffect(() => {
+    fetchBannerText().then((t) => {
+      setLive(t);
+      setText(t);
+    });
+  }, []);
+
+  const save = async (value: string) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res: any = await api("setBanner", { text: value });
+      setLive(res.text);
+      setText(res.text);
+      setMsg({ kind: "ok", text: res.text ? "Banner is live on the home page." : "Banner removed. The home page shows no bar." });
+    } catch (err) {
+      setMsg({ kind: "error", text: errText(err) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={`${card} space-y-4`}>
+      <p className="text-sm font-bold text-slate-900 flex items-center gap-2"><Megaphone className="w-4 h-4 text-[#7F345F]" /> Home page banner</p>
+      <p className="text-sm text-slate-600">
+        Text entered here appears in a bar across the top of the home page for every visitor. Leave it empty and no bar is shown.
+      </p>
+      <div>
+        <label className={label}>Banner text</label>
+        <textarea
+          className={`${input} h-auto py-2 resize-y`}
+          rows={2}
+          maxLength={MAX}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="e.g. Launch week: use code LAUNCH20 for 20% off any Pro plan."
+        />
+        <p className="text-xs text-slate-500 mt-1">{text.length} of {MAX} characters. Plain text only; links are not clickable.</p>
+      </div>
+
+      <div>
+        <p className={label}>Preview</p>
+        {text.trim() ? (
+          <div className="rounded-md text-white text-sm font-semibold px-4 py-2.5 flex items-center gap-3" style={{ backgroundColor: "#7F345F" }}>
+            <Megaphone className="w-4 h-4 shrink-0" style={{ color: "#d1c69e" }} />
+            <span className="flex-1 text-center break-words">{text.trim()}</span>
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500 border border-dashed border-slate-300 rounded-md px-4 py-2.5">No banner will be shown.</p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button className={btn} disabled={busy || live === null || text.trim() === (live ?? "")} onClick={() => save(text)}>
+          {busy ? "Saving…" : text.trim() ? "Publish banner" : "Save (no banner)"}
+        </button>
+        {live ? (
+          <button disabled={busy} onClick={() => save("")} className="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Remove banner</button>
+        ) : null}
+        <p className="text-xs text-slate-500">{live === null ? "Loading current banner…" : live ? "A banner is currently live." : "No banner is currently live."}</p>
+      </div>
+      {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
+    </div>
+  );
+};
+
 /* -------------------------------- Page -------------------------------- */
 export const AdminPage: React.FC = () => {
   const { user, loadingAuth } = useApp();
-  const [tab, setTab] = useState<"overview" | "users" | "promos">("overview");
+  const [tab, setTab] = useState<"overview" | "users" | "promos" | "banner">("overview");
   const [allowed, setAllowed] = useState<null | boolean>(null);
   const [users, setUsers] = useState<any>(null);
   const [revenue, setRevenue] = useState<any>(null);
@@ -624,6 +700,7 @@ export const AdminPage: React.FC = () => {
     { id: "overview", label: "Revenue", icon: DollarSign },
     { id: "users", label: "Subscribers", icon: Users },
     { id: "promos", label: "Promo codes", icon: Tag },
+    { id: "banner", label: "Banner", icon: Megaphone },
   ] as const;
 
   return (
@@ -645,6 +722,7 @@ export const AdminPage: React.FC = () => {
       {tab === "overview" && <Overview users={users} revenue={revenue} reload={load} />}
       {tab === "users" && <UsersTab data={users} reload={load} />}
       {tab === "promos" && <PromosTab data={promos} reload={load} />}
+      {tab === "banner" && <BannerTab />}
     </div>
   );
 };
