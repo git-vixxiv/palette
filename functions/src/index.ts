@@ -1650,9 +1650,27 @@ export const adminApi = onCall(
           // Empty text removes the banner. Stored as plain text; the page
           // never renders it as HTML.
           const text = String(data.text ?? "").replace(/\s+/g, " ").trim().slice(0, 240);
-          await db.collection("public").doc("banner").set({ text, updatedBy: adminEmail, updatedAt: FieldValue.serverTimestamp() });
-          logger.info("Banner updated", { by: adminEmail, length: text.length });
-          return { ok: true, text };
+          // Optional link: a page on this site ("/refunds") or a web address.
+          // Anything that is not http(s) is refused, so a banner can never
+          // carry a script or other unsafe link.
+          let linkUrl = String(data.linkUrl ?? "").trim().slice(0, 300);
+          if (linkUrl && !linkUrl.startsWith("/")) {
+            if (!/^[a-z][a-z0-9+.-]*:/i.test(linkUrl)) linkUrl = `https://${linkUrl}`;
+            let ok = false;
+            try {
+              const u = new URL(linkUrl);
+              ok = (u.protocol === "https:" || u.protocol === "http:") && u.hostname.includes(".");
+            } catch {
+              ok = false;
+            }
+            if (!ok) throw new HttpsError("invalid-argument", "That link isn't a valid web address. Use something like https://example.com/page or /refunds.");
+          }
+          if (linkUrl.startsWith("//")) throw new HttpsError("invalid-argument", "That link isn't a valid web address.");
+          if (!text) linkUrl = "";
+          const linkLabel = linkUrl ? String(data.linkLabel ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || "Learn more" : "";
+          await db.collection("public").doc("banner").set({ text, linkUrl, linkLabel, updatedBy: adminEmail, updatedAt: FieldValue.serverTimestamp() });
+          logger.info("Banner updated", { by: adminEmail, length: text.length, link: !!linkUrl });
+          return { ok: true, text, linkUrl, linkLabel };
         }
         case "brevoSync": {
           const setup = await ensureBrevoSetup(true);

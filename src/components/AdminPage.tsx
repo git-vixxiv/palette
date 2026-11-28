@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../firebase";
-import { fetchBannerText } from "./SiteBanner";
+import { fetchBanner, BannerBar, Banner } from "./SiteBanner";
 import { useApp } from "../context/AppContext";
 import { Crown, Gift, RefreshCw, Tag, Users, DollarSign, AlertTriangle, Megaphone } from "lucide-react";
 
@@ -569,25 +569,29 @@ const PromosTab: React.FC<{ data: any; reload: () => void }> = ({ data, reload }
 /* ------------------------------- Banner ------------------------------- */
 const BannerTab: React.FC = () => {
   const [text, setText] = useState("");
-  const [live, setLive] = useState<string | null>(null);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkLabel, setLinkLabel] = useState("");
+  const [live, setLive] = useState<Banner | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
   const MAX = 240;
 
+  const fill = (b: Banner) => {
+    setLive(b);
+    setText(b.text);
+    setLinkUrl(b.linkUrl);
+    setLinkLabel(b.linkUrl ? b.linkLabel : "");
+  };
   useEffect(() => {
-    fetchBannerText().then((t) => {
-      setLive(t);
-      setText(t);
-    });
+    fetchBanner().then(fill);
   }, []);
 
-  const save = async (value: string) => {
+  const save = async (value: { text: string; linkUrl: string; linkLabel: string }) => {
     setBusy(true);
     setMsg(null);
     try {
-      const res: any = await api("setBanner", { text: value });
-      setLive(res.text);
-      setText(res.text);
+      const res: any = await api("setBanner", value);
+      fill({ text: res.text, linkUrl: res.linkUrl, linkLabel: res.linkLabel || "Learn more" });
       setMsg({ kind: "ok", text: res.text ? "Banner is live on the home page." : "Banner removed. The home page shows no bar." });
     } catch (err) {
       setMsg({ kind: "error", text: errText(err) });
@@ -595,6 +599,9 @@ const BannerTab: React.FC = () => {
       setBusy(false);
     }
   };
+
+  const draft: Banner = { text: text.trim(), linkUrl: linkUrl.trim(), linkLabel: linkLabel.trim() || "Learn more" };
+  const unchanged = !!live && draft.text === live.text && draft.linkUrl === live.linkUrl && (!draft.linkUrl || draft.linkLabel === live.linkLabel);
 
   return (
     <div className={`${card} space-y-4`}>
@@ -612,29 +619,38 @@ const BannerTab: React.FC = () => {
           onChange={(e) => setText(e.target.value)}
           placeholder="e.g. Launch week: use code LAUNCH20 for 20% off any Pro plan."
         />
-        <p className="text-xs text-slate-500 mt-1">{text.length} of {MAX} characters. Plain text only; links are not clickable.</p>
+        <p className="text-xs text-slate-500 mt-1">{text.length} of {MAX} characters.</p>
       </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="md:col-span-2">
+          <label className={label}>Link (optional)</label>
+          <input className={input} value={linkUrl} maxLength={300} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://vixxiv.com/offer   or a page on this site, like /refunds" />
+        </div>
+        <div>
+          <label className={label}>Link text</label>
+          <input className={input} value={linkLabel} maxLength={40} disabled={!linkUrl.trim()} onChange={(e) => setLinkLabel(e.target.value)} placeholder="Learn more" />
+        </div>
+      </div>
+      <p className="text-xs text-slate-500 -mt-2">With a link, the link text appears underlined after your message. Outside addresses open in a new tab. Leave the link empty for a text-only banner.</p>
 
       <div>
         <p className={label}>Preview</p>
-        {text.trim() ? (
-          <div className="rounded-md text-white text-sm font-semibold px-4 py-2.5 flex items-center gap-3" style={{ backgroundColor: "#7F345F" }}>
-            <Megaphone className="w-4 h-4 shrink-0" style={{ color: "#d1c69e" }} />
-            <span className="flex-1 text-center break-words">{text.trim()}</span>
-          </div>
+        {draft.text ? (
+          <BannerBar banner={draft} rounded />
         ) : (
           <p className="text-sm text-slate-500 border border-dashed border-slate-300 rounded-md px-4 py-2.5">No banner will be shown.</p>
         )}
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button className={btn} disabled={busy || live === null || text.trim() === (live ?? "")} onClick={() => save(text)}>
-          {busy ? "Saving…" : text.trim() ? "Publish banner" : "Save (no banner)"}
+        <button className={btn} disabled={busy || live === null || unchanged} onClick={() => save({ text, linkUrl, linkLabel })}>
+          {busy ? "Saving…" : draft.text ? "Publish banner" : "Save (no banner)"}
         </button>
-        {live ? (
-          <button disabled={busy} onClick={() => save("")} className="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Remove banner</button>
+        {live?.text ? (
+          <button disabled={busy} onClick={() => save({ text: "", linkUrl: "", linkLabel: "" })} className="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Remove banner</button>
         ) : null}
-        <p className="text-xs text-slate-500">{live === null ? "Loading current banner…" : live ? "A banner is currently live." : "No banner is currently live."}</p>
+        <p className="text-xs text-slate-500">{live === null ? "Loading current banner…" : live.text ? "A banner is currently live." : "No banner is currently live."}</p>
       </div>
       {msg && <Notice kind={msg.kind}>{msg.text}</Notice>}
     </div>
