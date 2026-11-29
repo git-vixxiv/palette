@@ -12,6 +12,7 @@ import { AdminPage } from "./components/AdminPage";
 import { Footer } from "./components/Footer";
 import { legalDocFromPath } from "./legal";
 import { SiteBanner } from "./components/SiteBanner";
+import { AboutPage } from "./components/AboutPage";
 import { Sparkles, Info, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -20,11 +21,12 @@ function MainWorkbenchContent() {
   // /terms, /privacy and /refunds render a document instead of the workbench.
   const legalDoc = legalDocFromPath(window.location.pathname);
   const isAdmin = /^\/admin\/?$/i.test(window.location.pathname);
+  const isAbout = /^\/(about|what-is-palette)\/?$/i.test(window.location.pathname);
 
   // Bind Spacebar key listeners to easily spin colors like Coolors.co!
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === "Space" && !legalDoc && !isAdmin) {
+      if (e.code === "Space" && !legalDoc && !isAdmin && !isAbout) {
         const target = e.target as HTMLElement;
         // Check if user is typing in forms to avoid intercepting normal spacebar entries
         const isTyping =
@@ -60,7 +62,7 @@ function MainWorkbenchContent() {
     <div className="min-h-screen flex flex-col antialiased select-none" style={{ backgroundColor: "#f4f4f4" }}>
       
       {/* Announcement set by an admin; renders nothing when it is empty */}
-      {!isAdmin && !legalDoc && <SiteBanner />}
+      {!isAdmin && !legalDoc && !isAbout && <SiteBanner />}
 
       {/* Brand Header */}
       <Header />
@@ -69,6 +71,10 @@ function MainWorkbenchContent() {
       {isAdmin ? (
         <main className="flex-1">
           <AdminPage />
+        </main>
+      ) : isAbout ? (
+        <main className="flex-1 bg-white">
+          <AboutPage />
         </main>
       ) : legalDoc ? (
         <main className="flex-1 bg-white">

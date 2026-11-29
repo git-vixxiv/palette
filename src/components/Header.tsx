@@ -62,6 +62,7 @@ export const Header: React.FC = () => {
           <a href="/#scoring-analytics" className="hover:text-[#2589BD] transition-colors">Theory & Analytics</a>
           <a href="/#accessibility-analyzer" className="hover:text-[#2589BD] transition-colors">Contrast Matrix</a>
           <a href="/#palette-library" className="hover:text-[#2589BD] transition-colors">Palette Library</a>
+          <a href="/about" className="hover:text-[#2589BD] transition-colors">About</a>
         </nav>
 
         <div className="hidden lg:block h-5 w-[1px] bg-slate-200" />

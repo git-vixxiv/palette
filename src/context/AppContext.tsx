@@ -157,7 +157,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     { hex: "#f4f4f4", role: "general", locked: false },
     { hex: "#1a1a1a", role: "general", locked: false },
   ]);
-  const [harmonyMode, setHarmonyState] = useState<HarmonyMode>("analogous");
+  const [harmonyMode, setHarmonyState] = useState<HarmonyMode>("random");
 
   // History system tracks complete, valid color compositions
   const [history, setHistory] = useState<ColorItem[][]>([[
