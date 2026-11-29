@@ -1668,9 +1668,11 @@ export const adminApi = onCall(
           if (linkUrl.startsWith("//")) throw new HttpsError("invalid-argument", "That link isn't a valid web address.");
           if (!text) linkUrl = "";
           const linkLabel = linkUrl ? String(data.linkLabel ?? "").replace(/\s+/g, " ").trim().slice(0, 40) || "Learn more" : "";
-          await db.collection("public").doc("banner").set({ text, linkUrl, linkLabel, updatedBy: adminEmail, updatedAt: FieldValue.serverTimestamp() });
+          // Background color: a six-digit hex, or the default red.
+          const color = /^#[0-9a-f]{6}$/i.test(String(data.color ?? "")) ? String(data.color).toUpperCase() : "#E11D2A";
+          await db.collection("public").doc("banner").set({ text, linkUrl, linkLabel, color, updatedBy: adminEmail, updatedAt: FieldValue.serverTimestamp() });
           logger.info("Banner updated", { by: adminEmail, length: text.length, link: !!linkUrl });
-          return { ok: true, text, linkUrl, linkLabel };
+          return { ok: true, text, linkUrl, linkLabel, color };
         }
         case "brevoSync": {
           const setup = await ensureBrevoSetup(true);

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../firebase";
-import { fetchBanner, BannerBar, Banner } from "./SiteBanner";
+import { fetchBanner, BannerBar, Banner, BANNER_DEFAULT_COLOR } from "./SiteBanner";
 import { useApp } from "../context/AppContext";
 import { Crown, Gift, RefreshCw, Tag, Users, DollarSign, AlertTriangle, Megaphone } from "lucide-react";
 
@@ -571,6 +571,7 @@ const BannerTab: React.FC = () => {
   const [text, setText] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [linkLabel, setLinkLabel] = useState("");
+  const [color, setColor] = useState(BANNER_DEFAULT_COLOR);
   const [live, setLive] = useState<Banner | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
@@ -581,17 +582,18 @@ const BannerTab: React.FC = () => {
     setText(b.text);
     setLinkUrl(b.linkUrl);
     setLinkLabel(b.linkUrl ? b.linkLabel : "");
+    setColor(b.color.toUpperCase());
   };
   useEffect(() => {
     fetchBanner().then(fill);
   }, []);
 
-  const save = async (value: { text: string; linkUrl: string; linkLabel: string }) => {
+  const save = async (value: { text: string; linkUrl: string; linkLabel: string; color: string }) => {
     setBusy(true);
     setMsg(null);
     try {
       const res: any = await api("setBanner", value);
-      fill({ text: res.text, linkUrl: res.linkUrl, linkLabel: res.linkLabel || "Learn more" });
+      fill({ text: res.text, linkUrl: res.linkUrl, linkLabel: res.linkLabel || "Learn more", color: res.color || color });
       setMsg({ kind: "ok", text: res.text ? "Banner is live on the home page." : "Banner removed. The home page shows no bar." });
     } catch (err) {
       setMsg({ kind: "error", text: errText(err) });
@@ -600,8 +602,19 @@ const BannerTab: React.FC = () => {
     }
   };
 
-  const draft: Banner = { text: text.trim(), linkUrl: linkUrl.trim(), linkLabel: linkLabel.trim() || "Learn more" };
-  const unchanged = !!live && draft.text === live.text && draft.linkUrl === live.linkUrl && (!draft.linkUrl || draft.linkLabel === live.linkLabel);
+  const validColor = /^#[0-9a-f]{6}$/i.test(color);
+  const draft: Banner = { text: text.trim(), linkUrl: linkUrl.trim(), linkLabel: linkLabel.trim() || "Learn more", color: validColor ? color : BANNER_DEFAULT_COLOR };
+  const unchanged =
+    !!live && draft.text === live.text && draft.linkUrl === live.linkUrl && (!draft.linkUrl || draft.linkLabel === live.linkLabel) && draft.color.toUpperCase() === live.color.toUpperCase();
+  const PRESETS: [string, string][] = [
+    ["Red", "#E11D2A"],
+    ["Orange", "#EA580C"],
+    ["Yellow", "#FACC15"],
+    ["Green", "#059669"],
+    ["Blue", "#2589BD"],
+    ["Plum", "#7F345F"],
+    ["Black", "#111827"],
+  ];
 
   return (
     <div className={`${card} space-y-4`}>
@@ -635,6 +648,34 @@ const BannerTab: React.FC = () => {
       <p className="text-xs text-slate-500 -mt-2">With a link, the link text appears underlined after your message. Outside addresses open in a new tab. Leave the link empty for a text-only banner.</p>
 
       <div>
+        <label className={label}>Banner color</label>
+        <div className="flex flex-wrap items-center gap-2">
+          {PRESETS.map(([name, hex]) => (
+            <button
+              key={hex}
+              type="button"
+              onClick={() => setColor(hex)}
+              title={name}
+              aria-label={`${name} banner`}
+              aria-pressed={color.toUpperCase() === hex}
+              className={`w-9 h-9 rounded-md border-2 cursor-pointer ${color.toUpperCase() === hex ? "border-slate-900 ring-2 ring-offset-2 ring-slate-900" : "border-slate-300"}`}
+              style={{ backgroundColor: hex }}
+            />
+          ))}
+          <span className="text-xs text-slate-500 ml-2">or any color:</span>
+          <input type="color" value={validColor ? color : BANNER_DEFAULT_COLOR} onChange={(e) => setColor(e.target.value.toUpperCase())} className="w-10 h-9 p-0.5 rounded-md border border-slate-300 bg-white cursor-pointer" aria-label="Custom banner color" />
+          <input
+            className={`${input} w-28 font-mono uppercase`}
+            value={color}
+            maxLength={7}
+            onChange={(e) => setColor(e.target.value.toUpperCase().replace(/[^#0-9A-F]/g, ""))}
+            aria-label="Banner color hex code"
+          />
+        </div>
+        <p className="text-xs text-slate-500 mt-1">The text turns white or black by itself so it stays readable on whatever color you pick.</p>
+      </div>
+
+      <div>
         <p className={label}>Preview</p>
         {draft.text ? (
           <BannerBar banner={draft} rounded />
@@ -644,11 +685,11 @@ const BannerTab: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button className={btn} disabled={busy || live === null || unchanged} onClick={() => save({ text, linkUrl, linkLabel })}>
+        <button className={btn} disabled={busy || live === null || unchanged || !validColor} onClick={() => save({ text, linkUrl, linkLabel, color: draft.color })}>
           {busy ? "Saving…" : draft.text ? "Publish banner" : "Save (no banner)"}
         </button>
         {live?.text ? (
-          <button disabled={busy} onClick={() => save({ text: "", linkUrl: "", linkLabel: "" })} className="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Remove banner</button>
+          <button disabled={busy} onClick={() => save({ text: "", linkUrl: "", linkLabel: "", color: draft.color })} className="text-xs font-bold text-rose-600 hover:underline cursor-pointer">Remove banner</button>
         ) : null}
         <p className="text-xs text-slate-500">{live === null ? "Loading current banner…" : live.text ? "A banner is currently live." : "No banner is currently live."}</p>
       </div>
