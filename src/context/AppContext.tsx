@@ -40,7 +40,7 @@ import {
 } from "../firebase";
 import { Palette, ColorItem, HarmonyMode, UserSubscription } from "../types";
 import { getRandomHex, ColorRole } from "../utils/colorUtils";
-import { generatePalette } from "../utils/paletteEngine";
+import { generatePalette, HARMONY_NAME, SpinDirection } from "../utils/paletteEngine";
 
 interface AppContextType {
   user: User | null;
@@ -78,6 +78,8 @@ interface AppContextType {
   // Color controls
   setColors: React.Dispatch<React.SetStateAction<ColorItem[]>>;
   setHarmonyMode: (mode: HarmonyMode) => void;
+  /** On Palette's Choice: the rule and tone the latest spin used. */
+  lastChoice: SpinDirection | null;
   updateColorIndex: (index: number, hex: string) => void;
   updateColorRole: (index: number, role: ColorRole) => void;
   toggleColorLock: (index: number) => void;
@@ -158,6 +160,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     { hex: "#1a1a1a", role: "general", locked: false },
   ]);
   const [harmonyMode, setHarmonyState] = useState<HarmonyMode>("random");
+  const [lastChoice, setLastChoice] = useState<SpinDirection | null>(null);
 
   // History system tracks complete, valid color compositions
   const [history, setHistory] = useState<ColorItem[][]>([[
@@ -486,14 +489,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setHarmonyMode = (mode: HarmonyMode) => {
     const isProHarmony = ["analogous", "complementary", "triadic", "tetradic", "split"].includes(mode);
     if (isProHarmony && userSubscription.tier === "free") {
-      showToast(`The ${mode.toUpperCase()} harmony matches deep color science and is exclusive to PRO members.`, "error");
+      showToast(`Choosing the ${HARMONY_NAME[mode]} rule is a Pro feature. Palette's Choice still uses it on some spins.`, "error");
       setShowUpgradeModal(true);
       return;
     }
 
     setHarmonyState(mode);
-    setColors((prev) => applyHexes(prev, generatePalette(prev, mode)));
-    showToast(`Harmony updated to ${mode}`, "info");
+    spinWith(mode);
+    showToast(`Harmony rule: ${HARMONY_NAME[mode] ?? mode}`, "info");
   };
 
   // Safe callback to update color code directly
@@ -543,9 +546,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Regenerate every unlocked colour. Each one is built for its role and
   // around all of the locked colours (see utils/paletteEngine).
-  const regenerateUnlocked = () => {
-    setColors((prev) => applyHexes(prev, generatePalette(prev, harmonyMode)));
+  // One full spin under `mode`. On Palette's Choice the rule is drawn by the
+  // engine, from a mix that depends on the plan, and reported back so the
+  // interface can say which rule this palette follows.
+  const spinWith = (mode: HarmonyMode) => {
+    let direction: SpinDirection | null = null;
+    const hexes = generatePalette(currentColors, mode, {
+      choiceMix: userSubscription.tier === "free" ? "free" : "full",
+      onDirection: (d) => (direction = d),
+    });
+    setColors((prev) => (prev.length === hexes.length ? applyHexes(prev, hexes) : prev));
+    setLastChoice(mode === "random" ? direction : null);
   };
+  const regenerateUnlocked = () => spinWith(harmonyMode);
 
   // Regenerate one colour, keeping every other colour exactly as it is.
   const respinColor = (index: number) => {
@@ -864,6 +877,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         refreshSubscription,
         setColors,
         setHarmonyMode,
+        lastChoice,
         updateColorIndex,
         updateColorRole,
         toggleColorLock,

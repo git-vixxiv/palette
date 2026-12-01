@@ -1,7 +1,7 @@
 import React from "react";
 import { useApp } from "../context/AppContext";
 import { getContrastRatio } from "../utils/colorUtils";
-import { scorePalette, suggestRoles } from "../utils/paletteEngine";
+import { scorePalette, suggestRoles, HARMONY_NAME } from "../utils/paletteEngine";
 import { Award, CheckCircle, BookOpen, ThumbsUp, HelpCircle, Activity, AlertTriangle } from "lucide-react";
 
 export const ScoringPanel: React.FC = () => {
@@ -37,7 +37,7 @@ export const ScoringPanel: React.FC = () => {
         return "Split-complementary pairs a base color with two adjacent adjacent colors of its complement (150° and 210°). Offers high visual contrast with less visual noise.";
       case "random":
       default:
-        return "Each spin picks one of the harmony schemes for you, weighted toward the ones people rate highest, then builds it around your roles and locked colors.";
+        return "On Palette's Choice, each spin picks one of the harmony rules for you and builds the palette to it. The note under the Spin controls says which rule this palette used.";
     }
   };
 
@@ -213,7 +213,7 @@ export const ScoringPanel: React.FC = () => {
             </div>
             <div className="space-y-1">
               <span className="text-[10px] font-sans font-bold uppercase tracking-widest" style={{ color: "#1a1a1a" }}>
-                Science Tip: &quot;{harmonyMode}&quot; rules
+                About the {HARMONY_NAME[harmonyMode]} rule
               </span>
               <p className="text-xs leading-relaxed font-sans text-slate-700">{getScienceInsight()}</p>
             </div>

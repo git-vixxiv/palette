@@ -251,7 +251,7 @@ export const UpgradeModal: React.FC = () => {
               Backed by (Color) Science
             </h3>
             <p className="text-xs text-slate-400 font-sans md:mb-8">
-              Pro unlocks every harmony rule, up to 10 colors, all preview layouts and exports, and unlimited saved palettes.
+              Pro lets you choose any harmony rule, build up to 10 swatches, all preview layouts and exports, and unlimited saved palettes.
             </p>
 
             <div className="hidden md:block space-y-4">
@@ -270,8 +270,8 @@ export const UpgradeModal: React.FC = () => {
                   <Palette className="w-3.5 h-3.5 text-amber-400" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-slate-200">Advanced Academic Harmonies</h4>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Access Analogous, Complementary, Triadic, Tetradic, and Split-Complementary math configurations instantly.</p>
+                  <h4 className="text-xs font-bold text-slate-200">Choose Your Harmony Rule</h4>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Choose Analogous, Complementary, Triadic, Tetradic or Split-complementary yourself and every spin follows it. On the free plan, palette chooses for you.</p>
                 </div>
               </div>
 

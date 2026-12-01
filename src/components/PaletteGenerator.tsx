@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useApp } from "../context/AppContext";
 import { Lock, Unlock, Copy, Check, RefreshCw, ChevronLeft, ChevronRight, ChevronDown, Sparkles, Save, Share, Eye, RotateCcw, RotateCw, Plus, X, Star, Sun, Moon } from "lucide-react";
 import { getLuminance, hexToRgb, getColorName } from "../utils/colorUtils";
-import { getSingleColorScore } from "../utils/paletteEngine";
+import { getSingleColorScore, HARMONY_NAME } from "../utils/paletteEngine";
 import { ExportModal } from "./ExportModal";
 import { ColorRole, HarmonyMode } from "../types";
 import { motion, AnimatePresence } from "motion/react";
@@ -14,6 +14,7 @@ export const PaletteGenerator: React.FC = () => {
     setColors,
     harmonyMode,
     setHarmonyMode,
+    lastChoice,
     updateColorIndex,
     updateColorRole,
     toggleColorLock,
@@ -116,6 +117,23 @@ export const PaletteGenerator: React.FC = () => {
   // Harmony rules a free account cannot select (enforced in AppContext).
   const proModes: HarmonyMode[] = ["analogous", "complementary", "triadic", "tetradic", "split"];
   // Phone action tile: icon above a word, all the same size.
+  // On Palette's Choice, say which rule the latest spin used.
+  const choiceNote =
+    harmonyMode !== "random" ? null : lastChoice ? (
+      <>
+        This palette uses the <strong>{HARMONY_NAME[lastChoice.mode]}</strong> rule, in {lastChoice.tone} tones.
+        {userSubscription.tier === "free" && proModes.includes(lastChoice.mode) && (
+          <>
+            {" "}
+            <button type="button" onClick={() => setShowUpgradeModal(true)} className="underline font-semibold cursor-pointer" style={{ color: "#7F345F" }}>
+              Go Pro to choose {HARMONY_NAME[lastChoice.mode]} every time.
+            </button>
+          </>
+        )}
+      </>
+    ) : (
+      <>Press Spin and palette will pick a harmony rule and tell you which one it used.</>
+    );
   const mobileAction =
     "h-14 rounded-lg border bg-white flex flex-col items-center justify-center gap-1 text-[10px] font-sans font-extrabold uppercase tracking-wider cursor-pointer shadow-3xs active:scale-95 transition-all touch-manipulation";
 
@@ -140,7 +158,7 @@ export const PaletteGenerator: React.FC = () => {
     triadic: "Three perfectly balanced points spaced 120 degrees apart, producing a rich, vibrant, and multi-hue balance.",
     tetradic: "Double complementary pairs (four points at 90, 180, 270 deg) for complex schemes with rich dimensional depth.",
     split: "Base hue paired with the two colors adjacent to its complement (150 and 210 deg) for dynamic, refined contrast.",
-    random: "A different harmony scheme on every spin, chosen for you and built around your locked colors. Good for breaking a creative block."
+    random: "palette picks a harmony rule for you on each spin, then builds the palette around your locked colors just as carefully as if you had chosen it. A good way to explore."
   };
 
   return (
@@ -516,7 +534,7 @@ export const PaletteGenerator: React.FC = () => {
               >
                 {[...firstRowModes, ...secondRowModes].map((mode) => (
                   <option key={mode} value={mode}>
-                    {mode === "split" ? "Split complementary" : mode.charAt(0).toUpperCase() + mode.slice(1)}
+                    {HARMONY_NAME[mode]}
                     {userSubscription.tier === "free" && proModes.includes(mode) ? " (Pro)" : ""}
                   </option>
                 ))}
@@ -525,6 +543,9 @@ export const PaletteGenerator: React.FC = () => {
             <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">
               {harmonyDescriptions[harmonyMode]}
             </p>
+            {choiceNote && (
+              <p role="status" className="text-xs text-slate-800 mt-2 leading-snug bg-amber-50 border border-amber-200 rounded-md px-2.5 py-2">{choiceNote}</p>
+            )}
           </div>
 
           {/* Desktop Harmony representation: Beautiful multi-row interactive swatches */}
@@ -544,7 +565,7 @@ export const PaletteGenerator: React.FC = () => {
                   title={harmonyDescriptions[mode]}
                 >
                   <span className="flex items-center gap-1">
-                    <span>{mode}</span>
+                    <span>{mode === "random" ? "Palette's Choice" : mode}</span>
                     {["analogous", "complementary", "triadic"].includes(mode) && (
                       <Star className="w-2.5 h-2.5 text-amber-500 fill-amber-500 animate-pulse shrink-0" />
                     )}
@@ -603,7 +624,7 @@ export const PaletteGenerator: React.FC = () => {
                   title={harmonyDescriptions[mode]}
                 >
                   <span className="flex items-center gap-1">
-                    <span>{mode}</span>
+                    <span>{mode === "random" ? "Palette's Choice" : mode}</span>
                     {["tetradic", "split"].includes(mode) && (
                       <Star className="w-2.5 h-2.5 text-amber-500 fill-amber-500 animate-pulse shrink-0" />
                     )}
@@ -638,6 +659,9 @@ export const PaletteGenerator: React.FC = () => {
                 </button>
               ))}
             </div>
+            {choiceNote && (
+              <p role="status" className="w-full text-xs text-slate-800 leading-snug bg-amber-50 border border-amber-200 rounded-md px-3 py-2 text-center">{choiceNote}</p>
+            )}
           </div>
         </div>
 

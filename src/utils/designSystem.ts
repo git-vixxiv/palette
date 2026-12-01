@@ -15,7 +15,7 @@
 import { ColorItem, HarmonyMode, getContrastRatio } from "./colorUtils";
 import { hexToOklch, oklchToHex } from "./paletteEngine";
 import { buildPreviewTheme } from "./previewTheme";
-import { BundleFile, NamedColor, nameColors, readablePairs } from "./exportFormats";
+import { BundleFile, NamedColor, nameColors, readablePairs, schemeWord } from "./exportFormats";
 
 export type TypeStyle = "modern" | "geometric" | "editorial" | "friendly";
 export type CornerStyle = "sharp" | "soft" | "round";
@@ -633,7 +633,7 @@ function readme(ds: DesignSystem): string {
 
   return (
     `# ${ds.name}: starter design system\n\n` +
-    `Built around a ${ds.named.length}-color ${ds.mode} palette. Use it as the foundation for everything you design or build for this brand.\n\n` +
+    `Built around a ${ds.named.length}-color ${schemeWord(ds.mode)} palette. Use it as the foundation for everything you design or build for this brand.\n\n` +
     `## What is a brand decision and what is a default\n\n` +
     `- **Brand name:** ${ds.name}.\n` +
     `- **Palette:** chosen by the owner.\n` +

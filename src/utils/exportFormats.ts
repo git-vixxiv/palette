@@ -58,6 +58,9 @@ export function nameColors(input: ColorItem[]): NamedColor[] {
   });
 }
 
+/** How a harmony rule is written in exported files. */
+export const schemeWord = (mode: HarmonyMode) => (mode === "random" ? "mixed-harmony" : mode === "split" ? "split-complementary" : mode);
+
 const grade = (r: number) => (r >= 7 ? "AAA" : r >= 4.5 ? "AA" : "AA large text only");
 
 /** Text/background pairs from the palette that meet WCAG AA, strongest first. */
@@ -79,7 +82,7 @@ export function readablePairs(named: NamedColor[], limit = 8) {
 export function buildCssVariables(colors: ColorItem[], mode: HarmonyMode): string {
   const named = nameColors(colors);
   const lines = named.flatMap((c) => [`  --color-${c.token}: ${c.hex};`, `  --color-on-${c.token}: ${c.on};`]);
-  return `/* palette by vixxiv · ${mode} scheme · ${named.length} colors */\n:root {\n${lines.join("\n")}\n}\n`;
+  return `/* palette by vixxiv · ${schemeWord(mode)} scheme · ${named.length} colors */\n:root {\n${lines.join("\n")}\n}\n`;
 }
 
 export function buildTailwind(colors: ColorItem[], mode: HarmonyMode): string {
@@ -87,7 +90,7 @@ export function buildTailwind(colors: ColorItem[], mode: HarmonyMode): string {
   const v4 = named.flatMap((c) => [`  --color-${c.token}: ${c.hex};`, `  --color-on-${c.token}: ${c.on};`]).join("\n");
   const v3 = named.flatMap((c) => [`        "${c.token}": "${c.hex}",`, `        "on-${c.token}": "${c.on}",`]).join("\n");
   return (
-    `/* palette by vixxiv · ${mode} scheme */\n\n` +
+    `/* palette by vixxiv · ${schemeWord(mode)} scheme */\n\n` +
     `/* Tailwind v4: add to your main CSS file. Gives you bg-primary, text-on-primary, etc. */\n` +
     `@theme {\n${v4}\n}\n\n` +
     `/* Tailwind v3: merge into tailwind.config.js */\n` +
@@ -103,7 +106,7 @@ export function buildJsonTokens(colors: ColorItem[], mode: HarmonyMode): string 
     color[c.token] = { $type: "color", $value: c.hex, $description: c.job };
     color[`on-${c.token}`] = { $type: "color", $value: c.on, $description: `Readable text on ${c.label}` };
   });
-  return JSON.stringify({ $description: `palette by vixxiv · ${mode} scheme`, color }, null, 2) + "\n";
+  return JSON.stringify({ $description: `palette by vixxiv · ${schemeWord(mode)} scheme`, color }, null, 2) + "\n";
 }
 
 /** A written brief that tells Claude exactly how to use the palette. */
@@ -138,7 +141,7 @@ export function buildClaudeBrief(colors: ColorItem[], mode: HarmonyMode, name = 
 
   return (
     `# Color palette: ${name}\n\n` +
-    `A ${named.length}-color ${mode} scheme. Apply it to everything you design or build for me.\n\n` +
+    `A ${named.length}-color ${schemeWord(mode)} scheme. Apply it to everything you design or build for me.\n\n` +
     `## Colors\n\n| Role | Hex | Use for | Text on it |\n|---|---|---|---|\n${rows}\n\n` +
     `## Rules\n\n${rules.map((r) => `- ${r}`).join("\n")}\n\n` +
     `## Verified readable pairs\n\n${pairLines}\n\n` +

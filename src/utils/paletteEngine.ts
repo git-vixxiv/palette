@@ -274,13 +274,27 @@ function templatesFor(mode: ConcreteMode, rng: Rng): number[][] {
   }
 }
 
-/** For "random": weighted toward the schemes people rate highest on average. */
-function pickConcreteMode(rng: Rng): ConcreteMode {
-  return weighted<ConcreteMode>(
-    rng,
-    ["analogous", "complementary", "monochromatic", "split", "triadic", "tetradic"],
-    [0.3, 0.25, 0.15, 0.13, 0.1, 0.07]
-  );
+/**
+ * Which harmony rule "Palette's Choice" draws for a spin.
+ *  - "full" (Pro): weighted toward the schemes people rate highest on average.
+ *  - "free": the two most popular rules, analogous and complementary, are
+ *    Pro features, so a free account meets them only one spin in ten each.
+ *    The other four share the remaining 80% in their usual proportions.
+ */
+export type ChoiceMix = "full" | "free";
+const CHOICE_ORDER: ConcreteMode[] = ["analogous", "complementary", "monochromatic", "split", "triadic", "tetradic"];
+const CHOICE_WEIGHTS: Record<ChoiceMix, number[]> = {
+  full: [0.3, 0.25, 0.15, 0.13, 0.1, 0.07],
+  free: [0.1, 0.1, 0.27, 0.23, 0.18, 0.12],
+};
+function pickConcreteMode(rng: Rng, mix: ChoiceMix = "full"): ConcreteMode {
+  return weighted<ConcreteMode>(rng, CHOICE_ORDER, CHOICE_WEIGHTS[mix]);
+}
+
+/** What one spin decided before building colors: the rule and the tone. */
+export interface SpinDirection {
+  mode: ConcreteMode;
+  tone: string;
 }
 
 /* ------------------------------------------------------------------ *
@@ -756,8 +770,8 @@ interface Concept {
   tone: Tone;
 }
 
-function makeConcept(slots: Slot[], mode: HarmonyMode, rng: Rng): Concept {
-  const concrete = mode === "random" ? pickConcreteMode(rng) : mode;
+function makeConcept(slots: Slot[], mode: HarmonyMode, rng: Rng, mix: ChoiceMix = "full"): Concept {
+  const concrete = mode === "random" ? pickConcreteMode(rng, mix) : mode;
   const variants = templatesFor(concrete, rng);
   const anchors = variants[Math.floor(rng() * variants.length)];
   return {
@@ -894,6 +908,10 @@ export interface GenerateOptions {
   fixed?: boolean[];
   /** How many complete candidates to build and score. */
   candidates?: number;
+  /** Which mix "Palette's Choice" draws its rule from. */
+  choiceMix?: ChoiceMix;
+  /** Told which rule and tone the spin ended up using. */
+  onDirection?: (direction: SpinDirection) => void;
   /** Seed for reproducible output (tests). Omit for a fresh result each call. */
   seed?: number;
 }
@@ -969,13 +987,14 @@ export function generatePalette(slots: ColorItem[], mode: HarmonyMode, options: 
   // twice.
   const count = options.candidates ?? 70;
   let scored: { hexes: string[]; score: number }[] = [];
+  let used: SpinDirection | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const roles = planRoles(slots, fixedFlags, rng);
     const internal: Slot[] = slots.map((s, i) => ({
       role: roles[i],
       fixed: fixedFlags[i] ? hexToOklch(s.hex) : null,
     }));
-    const concept = makeConcept(internal, mode, rng);
+    const concept = makeConcept(internal, mode, rng, options.choiceMix ?? "full");
     const batch: { hexes: string[]; score: number }[] = [];
     for (let k = 0; k < count; k++) {
       const candidate = buildCandidate(internal, concept, rng);
@@ -984,11 +1003,15 @@ export function generatePalette(slots: ColorItem[], mode: HarmonyMode, options: 
       batch.push({ hexes, score });
     }
     batch.sort((a, b) => b.score - a.score);
-    if (!scored.length || batch[0].score > scored[0].score) scored = batch;
+    if (!scored.length || batch[0].score > scored[0].score) {
+      scored = batch;
+      used = { mode: concept.concrete, tone: concept.tone.name };
+    }
     if (scored[0].score >= 0.9) break;
   }
 
   // Choose among the best few so repeated spins stay varied.
+  if (used) options.onDirection?.(used);
   const top = scored.slice(0, 5);
   const floor = top[top.length - 1].score;
   const hexes = [...weighted(rng, top, top.map((t) => 0.02 + (t.score - floor))).hexes];
@@ -1023,14 +1046,14 @@ export interface ScoreNote {
   text: string;
 }
 
-const HARMONY_NAME: Record<string, string> = {
+export const HARMONY_NAME: Record<string, string> = {
   analogous: "Analogous",
   monochromatic: "Monochromatic",
   complementary: "Complementary",
   triadic: "Triadic",
   tetradic: "Tetradic",
   split: "Split-complementary",
-  random: "Random",
+  random: "Palette's Choice",
 };
 const HARMONY_MEANS: Record<string, string> = {
   analogous: "keeps every hue close together on the color wheel",

@@ -61,10 +61,10 @@ export const AboutPage: React.FC = () => {
             Most generators pick colors that look pleasant side by side. palette treats a palette as a working kit: something has to lead, something has to be the background, and something has to be readable as text.
           </p>
           <p>
-            On every spin it builds about 70 complete palettes and keeps one of the best. Each is judged on three things: whether every color has a clear job, whether text will be readable, and whether the hues follow the harmony rule you picked, such as analogous, complementary or triadic.
+            Each time you press Spin, palette doesn't make one palette. It quietly makes about 70, grades every one of them, and shows you one of the winners. The grade asks three questions: does every color have a clear job, can people read text in these colors, and do the colors belong together under the harmony rule in use.
           </p>
           <p>
-            The math is done in a color model matched to how people see brightness, so lighter and darker behave the way your eye expects. No AI is involved. The same colors always get the same verdict.
+            Colors you have locked always stay. If the rule in use can't make a good palette around them, palette tries a different approach before it shows you anything. The measuring is done the way human eyes judge light and dark, not the way a screen stores color. No AI is involved, so the same colors always get the same grade.
           </p>
         </Section>
 
@@ -98,7 +98,7 @@ export const AboutPage: React.FC = () => {
           <p className="text-xs text-slate-500 mb-3">No account needed</p>
           <ul className="space-y-2">
             <Tick>The generator, with up to 4 swatches</Tick>
-            <Tick>Monochromatic and Random harmony rules</Tick>
+            <Tick>Palette's Choice, which picks a harmony rule for you on each spin</Tick>
             <Tick>The scorecard and the contrast checker</Tick>
             <Tick>The website preview</Tick>
             <Tick>CSS export</Tick>
@@ -110,7 +110,7 @@ export const AboutPage: React.FC = () => {
           <ul className="space-y-2">
             <Tick>Everything in Free</Tick>
             <Tick>Up to 10 swatches</Tick>
-            <Tick>Every harmony rule</Tick>
+            <Tick>Choose any harmony rule yourself, and keep it</Tick>
             <Tick>All six preview layouts</Tick>
             <Tick>Tailwind, design token and Claude exports</Tick>
             <Tick>A library to save your palettes</Tick>
